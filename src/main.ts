@@ -1,3 +1,10 @@
+import {
+  boards,
+  dirs,
+  initial as startSlide,
+  solveSlide,
+  turn,
+} from './games/slide';
 import { sync, api, leaderboard } from './core/online';
 import type { Pending } from './core/online';
 import Phaser from 'phaser';
@@ -26,6 +33,7 @@ const blank = (): RecordData => ({
 });
 const initial = {
   version: 1,
+  moves: [] as number[],
   playerId: crypto.randomUUID?.() || Date.now().toString(),
   nickname: '名無しのコージ',
   named: false,
@@ -48,6 +56,7 @@ try {
 } catch {
   console.warn('セーブを読み込めませんでした');
 }
+data.moves ??= [];
 let warned = false;
 const save = () => {
   try {
@@ -69,7 +78,6 @@ let g = 1,
   day = '',
   session: Session | undefined,
   paused = false,
-  demo = false,
   timer = 0,
   audio: AudioContext,
   used = false;
@@ -102,12 +110,12 @@ function btn(t: string, f: () => void, cl = '', disabled = false) {
 }
 function view(html: string, cl = '') {
   clearTimeout(timer);
+  iceKey = undefined;
   ui.className = cl;
   ui.innerHTML = html;
   if (!cl) {
     ui.style.pointerEvents = '';
     session = undefined;
-    demo = false;
   }
   const actions = handlers;
   handlers = [];
@@ -142,21 +150,10 @@ setInterval(() => {
 }, 360);
 function title() {
   view(
-    '<div class="cover"><div class="logo">どこかでみたあのゲームを<b>Animal<i>★</i>コージ</b><span>で作ってみた</span></div><small>99%がクリアできない！？</small>' +
-      btn(
-        '▶ タップでスタート',
-        () => (data.named ? hub() : nameForm()),
-        'primary',
-      ) +
+    '<div class="cover"><div class="logo">どこかでみたあのゲームを<b>Animal<i>★</i>コージ</b><span>で作ってみた</span></div><small>氷上パズル　全20面</small>' +
+      btn('▶ 氷上パズル', iceMenu, 'primary') +
       '</div>',
   );
-  timer = window.setTimeout(() => {
-    demo = true;
-    day = '';
-    g = [2, 6, 10][rng(Date.now())(3)];
-    n = 1;
-    play();
-  }, 10000);
 }
 function nameForm() {
   const done = () => {
@@ -186,12 +183,12 @@ function hub() {
   day = '';
   view(
     '<div class="row">' +
-      btn('★', title) +
+      btn('本編', iceMenu) +
       '<b>コージ力 <em>' +
       power() +
       '</em></b><b>◉ ' +
       data.coins +
-      '</b></div><h2>ゲームを選ぼう！</h2><small>99%がクリアできない！？</small><div class="grid">' +
+      '</b></div><h2>ゲームを選ぼう！</h2><small>クラシック ・ 全10種</small><div class="grid">' +
       titles
         .map((t, i) =>
           i
@@ -425,18 +422,15 @@ function hud() {
           )
         : '') +
       '</div><p>' +
-      (demo
-        ? '広告デモ ・ タップで戻る'
-        : g === 1 && n % 3 === 0
-          ? '敵にマグマを落としてから水で冷やそう'
-          : help[g]) +
+      (g === 1 && n % 3 === 0
+        ? '敵にマグマを落としてから水で冷やそう'
+        : help[g]) +
       '</p>',
     'play',
   );
-  ui.style.pointerEvents = demo ? 'auto' : '';
 }
 function pause() {
-  if (!session || demo) return;
+  if (!session) return;
   paused = true;
   session.pointer = undefined;
   view(
@@ -470,11 +464,6 @@ function play() {
   hud();
 }
 function result(s: Session, win: boolean, skill: number) {
-  if (demo) {
-    view(pose(7) + '<h2>キミならどうする？</h2>' + btn('タイトルへ', title));
-    timer = window.setTimeout(title, 3500);
-    return;
-  }
   const r = day
     ? (data.daily[day] ??= blank())
     : (game().stages[n] ??= blank());
@@ -583,15 +572,6 @@ function render(dt: number) {
   if ([2, 4, 5, 8, 9, 10].includes(g)) clouds(s.time);
   s.frame(dt);
   if (session !== s) return;
-  if (demo && s.time >= 1 && s.time - dt < 1) {
-    if (g === 2) s.down?.({ x: 151, y: 510 });
-    else if (g === 10) {
-      s.down?.({ x: 40, y: 400 });
-      s.move?.({ x: 70, y: 400 });
-      s.up?.({ x: 40, y: 400 }, { x: 70, y: 400 });
-    } else s.up?.({ x: 160, y: 300 }, { x: 260, y: 300 });
-  }
-  if (demo && s.time > 5) return result(s, false, 0);
   const el = document.getElementById('status');
   if (el) el.textContent = (day ? 'DAILY' : 'STAGE ' + n) + '　' + s.status;
 }
@@ -652,13 +632,8 @@ new Phaser.Game({
         }
       };
       c.onpointercancel = pause;
-      ui.addEventListener('pointerdown', () => {
-        if (demo) {
-          ui.style.pointerEvents = '';
-          title();
-        }
-      });
       window.onkeydown = (e) => {
+        iceKey?.(e.key);
         if (!paused) session?.key?.(e.key);
       };
       document.onvisibilitychange = () => {
@@ -717,4 +692,231 @@ async function onlineRank(id: number) {
     if (r.mine) row.style.color = 'gold';
     el.append(row);
   }
+}
+
+const chapters = [
+  '氷の回廊',
+  'ブレーキ床',
+  '相棒の木箱',
+  '封印の扉',
+  '連動する迷宮',
+];
+const arrows = ['↑', '→', '↓', '←'];
+const pars = boards.map((m) => solveSlide(m)!.length);
+function iceMenu() {
+  const next = boards.findIndex((_, i) => !data.moves[i]);
+  view(
+    '<h1>氷上パズル</h1><small>クリア ' +
+      data.moves.filter(Boolean).length +
+      ' / 20　◆ 最短クリア ' +
+      pars.filter((v, i) => v === data.moves[i]).length +
+      '</small>' +
+      chapters
+        .map(
+          (name, c) =>
+            '<div class="chapter"><b>0' +
+            (c + 1) +
+            '　' +
+            name +
+            '</b><div>' +
+            pars
+              .slice(c * 4, c * 4 + 4)
+              .map((par, j) => {
+                const i = c * 4 + j,
+                  b = data.moves[i];
+                return btn(
+                  i +
+                    1 +
+                    '<small>' +
+                    (b === par ? '◆ ' : '') +
+                    (b ? b + '手' : '目標 ' + par) +
+                    ' </small>',
+                  () => ice(i),
+                  next === i ? 'primary' : b ? 'done' : '',
+                );
+              })
+              .join('') +
+            '</div></div>',
+        )
+        .join('') +
+      '<div>' +
+      btn('タイトル', title) +
+      btn('クラシック 10種', () => (data.named ? hub() : nameForm())) +
+      '</div>',
+  );
+  ui.classList.add('iceMenu');
+}
+let iceKey: ((key: string) => void) | undefined;
+function ice(index: number) {
+  const map = boards[index],
+    par = pars[index],
+    history = [startSlide(map)];
+  const symbols: Record<string, string> = {
+    '#': '',
+    '*': '★',
+    G: 'GO',
+    o: '◎',
+    X: '▥',
+    S: '⚡',
+  };
+  const rules = [
+    '壁まで滑る。★は通り過ぎても取れる',
+    '◎ は必ず止まる床。次の方向を選ぼう',
+    '箱も滑る。箱を壁にして止まろう',
+    '⚡ に止まると赤い扉が消える',
+    '箱でも ⚡ を押せる。◎ で位置を調整',
+  ];
+  const message = rules[Math.floor(index / 4)];
+  let finished = false;
+  function undo() {
+    if (finished) return;
+    if (history.length > 1) history.pop();
+    paint();
+  }
+  let preview = false;
+  function hint() {
+    if (finished) return;
+    if (!preview) {
+      preview = true;
+      note.textContent = [
+        'GO の隣の壁から逆算しよう',
+        '◎ のある列に横から入ってみよう',
+        '止まりたいマスの一つ先に箱を置こう',
+        '⚡ に止まれる方向を先に探そう',
+        '⚡ に箱を運ぶ経路から考えよう',
+      ][Math.floor(index / 4)];
+      ui.querySelector('.iceHint')!.textContent = '次の一手';
+      return;
+    }
+    const path = solveSlide(map, history.at(-1));
+    note.textContent = path
+      ? 'ここから最短 ' + path.length + ' 手　最初は ' + arrows[+path[0]]
+      : 'ここからは届かない。手を戻そう';
+  }
+  view(
+    '<div class="iceHead">' +
+      btn('一覧', iceMenu) +
+      '<b>' +
+      chapters[Math.floor(index / 4)] +
+      '<small>STAGE ' +
+      (index + 1) +
+      '</small></b>' +
+      btn('リセット', () => ice(index)) +
+      '</div>' +
+      '<div id="moves"></div><div class="rink">' +
+      [...map]
+        .map(
+          (c) =>
+            '<div class="cell tile' +
+            (c === '#' ? 'Wall' : c === '*' ? 'Star' : c) +
+            '">' +
+            (symbols[c] ?? '') +
+            '</div>',
+        )
+        .join('') +
+      '<div class="skater">' +
+      pose(4) +
+      '</div>' +
+      (map.includes('B') ? '<div class="crate">×</div>' : '') +
+      '</div><div id="note"></div>' +
+      '<small>スワイプで移動　★を集めて GO に停止</small><div class="pad">' +
+      [3, 0, 2, 1].map((i) => btn(arrows[i], () => move(i))).join('') +
+      '</div><div>' +
+      btn('一手戻す', undo) +
+      btn('ヒント', hint, 'iceHint') +
+      '</div>',
+  );
+  ui.classList.add('ice');
+  const rink = ui.querySelector<HTMLElement>('.rink')!,
+    note = ui.querySelector<HTMLElement>('#note')!;
+  function place(selector: string, i: number) {
+    if (i < 0) return;
+    rink.querySelector<HTMLElement>(selector)!.style.transform =
+      'translate(' + (i % 6) * 100 + '%,' + Math.floor(i / 6) * 100 + '%)';
+  }
+  function paint() {
+    const s = history.at(-1)!;
+    place('.skater', s.hero);
+    place('.crate', s.block);
+    rink
+      .querySelectorAll('.tileStar')
+      .forEach((e, i) => e.classList.toggle('gone', !(s.stars & (1 << i))));
+    rink.classList.toggle('ready', !s.stars);
+    rink.classList.toggle('opened', s.open);
+    ui.querySelector('#moves')!.textContent =
+      history.length -
+      1 +
+      ' 手　／　最短 ' +
+      par +
+      ' 手　　ベスト ' +
+      (data.moves[index] || '―');
+    preview = false;
+    ui.querySelector('.iceHint')!.textContent = 'ヒント';
+    const crate = rink.querySelector('.crate');
+    if (crate) {
+      const cell = rink.querySelectorAll('.cell')[s.block];
+      crate.textContent = cell.matches('.gone,.opened .tileX,.opened .tileS')
+        ? '×'
+        : cell.textContent || '×';
+    }
+    note.textContent = message;
+  }
+  function move(i: number) {
+    if (finished) return;
+    const s = history.at(-1)!,
+      next = turn(map, s, dirs[i]);
+    if (next.hero === s.hero && next.block === s.block) {
+      note.textContent = 'その方向は動けないよ';
+      return;
+    }
+    history.push(next);
+    paint();
+    sound(next.stars !== s.stars ? 850 : 300);
+    if (next.open && !s.open) note.textContent = '封印が解けた！';
+    if (next.stars || map[next.hero] !== 'G') return;
+    finished = true;
+    const moves = history.length - 1;
+    data.moves[index] = Math.min(moves, data.moves[index] || Infinity);
+    save();
+    timer = window.setTimeout(() => {
+      sound(990);
+      view(
+        pose(6) +
+          '<h2>' +
+          (moves === par ? '◆ 最短クリア！' : 'ステージクリア！') +
+          '</h2><h1>' +
+          moves +
+          ' 手</h1><b>最短 ' +
+          par +
+          ' 手　自己ベスト ' +
+          data.moves[index] +
+          ' 手</b>' +
+          (index < boards.length - 1
+            ? btn('次のステージへ', () => ice(index + 1), 'primary')
+            : '') +
+          btn('もう一度', () => ice(index)) +
+          btn('一覧', iceMenu),
+      );
+      ui.classList.add('victory');
+    }, 280);
+  }
+  let start: Point | undefined;
+  rink.onpointerdown = (e) => {
+    rink.setPointerCapture(e.pointerId);
+    start = { x: e.clientX, y: e.clientY };
+  };
+  rink.onpointerup = (e) => {
+    if (!start) return;
+    const x = e.clientX - start.x,
+      y = e.clientY - start.y;
+    start = undefined;
+    if (Math.max(Math.abs(x), Math.abs(y)) > 12)
+      move(Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0);
+  };
+  iceKey = (k) => {
+    const i = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(k);
+    if (i >= 0) move(i);
+    if (k === 'z' || k === 'Backspace') undo();
+  };
+  paint();
 }
