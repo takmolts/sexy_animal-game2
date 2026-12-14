@@ -9,7 +9,6 @@
     "validate:levels": "node --import tsx tests/validate.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.49.4",
     "@types/matter-js": "^0.20.2",
     "matter-js": "^0.20.0",
     "phaser": "3.90.0",
