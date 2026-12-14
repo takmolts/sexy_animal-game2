@@ -1,5 +1,5 @@
-import { sync, db, leaderboard } from './core/online';
-import type { Submission } from './core/submission';
+import { sync, api, leaderboard } from './core/online';
+import type { Pending } from './core/online';
 import Phaser from 'phaser';
 import { counts, score, timeBonus, stars, challenge } from './core/score';
 import { init, ctx, skin, clouds } from './core/draw';
@@ -38,7 +38,8 @@ const initial = {
     stages: {} as Record<number, RecordData>,
   })),
   daily: {} as Record<string, RecordData>,
-  pendingSubmissions: [] as Submission[],
+  pendingSubmissions: [] as Pending[],
+  token: undefined as string | undefined,
 };
 let data: typeof initial = structuredClone(initial);
 try {
@@ -161,7 +162,7 @@ function nameForm() {
   const done = () => {
     data.named = true;
     save();
-    if (db) flush();
+    if (api) flush();
     hub();
   };
   view(
@@ -299,7 +300,7 @@ function daily() {
   );
 }
 function ranking() {
-  if (db) return onlineRank(0);
+  if (api) return onlineRank(0);
   view(
     '<h2>ランキング</h2><small>オフライン・自己ベスト</small>' +
       data.nickname +
@@ -502,16 +503,13 @@ function result(s: Session, win: boolean, skill: number) {
         stars: stars(points),
         skipped: false,
       });
-    if (db) {
+    if (api) {
       data.pendingSubmissions.push({
         g,
         n,
         day,
-        time: s.time,
-        used,
-        hits: s.hits,
-        skill: Math.max(0, Math.min(200, skill)),
-        moves: s.replay,
+        points,
+        timeMs: Math.round(s.time * 1000),
       });
       flush();
     }
@@ -698,7 +696,7 @@ async function onlineRank(id: number) {
   ui.querySelector('select')!.onchange = (e) =>
     onlineRank(+(e.target as HTMLSelectElement).value);
   await flush();
-  const rows = await leaderboard(id).catch(() => undefined);
+  const rows = await leaderboard(id, data.token).catch(() => undefined);
   el.textContent = rows
     ? rows.length
       ? ''

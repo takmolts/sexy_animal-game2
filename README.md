@@ -1,6 +1,6 @@
 # あのコージ
 
-[anokoji.html](anokoji.html) を保存してブラウザで開くと、オフラインで遊べます。画面は縦長です。スマホではWeb配信版を推奨します。ファイルと配信サイトのセーブはブラウザの保存先が異なります。
+[index.html](index.html)(単体版)を保存してブラウザで開くと、オフラインで遊べます。画面は縦長です。スマホではWeb配信版を推奨します。ファイルと配信サイトのセーブはブラウザの保存先が異なります。
 
 ## 開発
 
@@ -15,17 +15,17 @@ npm run offline
 ```
 
 - 開発サーバーのURLはターミナルに表示されます。
-- npm run build で dist/ にWeb配信用のファイルができます。サイトのルートで配信してください。
-- npm run offline でビルド後に単体版の anokoji.html を再作成します。オフライン版の生成時はSupabase環境変数を外してください。
+- npm run build で dist/ にビルドします。配信には使わず、npm run offline の材料になります。
+- Vite の入口は dev.html です(npm run dev で開きます)。index.html は配信用の単体版で、npm run offline でビルド後に再作成します。
 - npm run validate:levels は G1・G7 の正解順、G2 の最大値、G3 の歩行者を除く退出経路、G5 の解答、G6 の弾道、G8 の攻略経路、G10 の見本線と線なしの結果を検証します。G4・G9 は資源量の計算を検査し、操作を再生するテストは含みません。
 
-## ランキングを接続する場合
+## ランキング
 
-接続先がない場合はローカルの自己ベストが表示されます。外部への公開やデータベース変更は行っていません。
+sexy_animal の server.py(`/sexy_animal/api/`)に記録します。miniapp-games と同じく、名前を作ると token が返り、セーブデータに残ります。API と集計の内容は sexy_animal の `api.py` にあります。
 
-1. Supabaseプロジェクトで匿名ログインを有効にします。
-2. 新規DBに supabase/migrations/001_game.sql を適用し、supabase/functions の set-nickname と submit-score をデプロイします。関数から参照する src 内の共通ロジックもバンドルに含めてください。
-3. .env.local に VITE_SUPABASE_URL と VITE_SUPABASE_ANON_KEY を設定して再ビルドします。service role キーはサーバー側だけで管理します。
-4. 公開前に別のブラウザプロファイルを使い、匿名ログイン、送信、順位、オフラインからの再送とRLSを確認してください。実サーバー上では未検証です。
+- http(s) で配信したときだけ、ページからの相対パス `../api/` に送ります。別の場所にあるときは `.env.local` の `VITE_API_BASE` で指定します。
+- file:// で開いたオフライン版と、サーバーにつながらないときは、ローカルの自己ベストを表示します。未送信の記録は次につながったときに送ります。
+- 得点はブラウザで計算した値を送ります。サーバーは範囲だけ確認し、リプレイの再計算はしません(`src/core/submission.ts` の検証はテスト用に残しています)。
+- ローカル確認: `npm run offline` のあと、sexy_animal で `python3 server.py --port 8000 --prefix /sexy_animal --db data/dev.db` を実行し、http://127.0.0.1:8000/sexy_animal/sexy_animal-game2/ を開きます。
 
 実装範囲と差分は [docs/decisions.md](docs/decisions.md) にあります。公開前には仕様書に従ってモデル本人の許諾をご確認ください。

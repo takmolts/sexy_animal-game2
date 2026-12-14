@@ -6,7 +6,7 @@ const asset = (path) =>
   path.split('.').pop() +
   ';base64,' +
   readFileSync('dist/' + path).toString('base64');
-let html = read('index.html').replace(
+let html = read('dev.html').replace(
   /<link[^>]*stylesheet[^>]*href="\/?([^"]+)"[^>]*>/,
   (_, path) => '<style>' + read(path) + '</style>',
 );
@@ -22,7 +22,13 @@ for (const [path, data] of Object.entries(sources)) {
   html = html.replaceAll(path, () => data);
   code = code.replaceAll(path, () => data);
 }
+// 一覧(sexy_animal の server.py)は先頭 8KB から <title> を読むので、インライン化した style より前に出す
+const title = html.match(/<title>[\s\S]*?<\/title>/);
+if (title)
+  html = html
+    .replace(title[0], '')
+    .replace('<html lang="ja">', '<html lang="ja">\n' + title[0]);
 writeFileSync(
-  'anokoji.html',
+  'index.html',
   html + '<script type="module">' + code + '</script>',
 );
