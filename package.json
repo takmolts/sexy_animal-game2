@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "offline": "npm run build && node scripts/package.mjs",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --import tsx --test tests/*.ts",
+    "validate:levels": "node --import tsx tests/validate.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.49.4",
+    "@types/matter-js": "^0.20.2",
+    "matter-js": "^0.20.0",
+    "phaser": "3.90.0",
+    "prettier": "^3.10.3",
+    "tsx": "4.19.4",
+    "typescript": "5.8.3",
+    "vite": "6.4.1"
+  }
+}

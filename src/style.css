@@ -1,0 +1,315 @@
+* {
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+}
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(#29469d 1px, transparent 1.5px) 0 0/13px 13px,
+    radial-gradient(ellipse, #1559ae, #060e32 85%);
+  font:
+    900 min(4vw, 2.25dvh) 'Noto Sans CJK JP',
+    sans-serif;
+  color: white;
+  text-align: center;
+}
+main {
+  position: relative;
+  width: min(100vw, 56.25dvh);
+  height: min(177.7778vw, 100dvh);
+  overflow: hidden;
+  box-shadow: 0 0 50px #030834;
+}
+#game,
+canvas,
+section,
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85em;
+  padding: 1em;
+  background:
+    radial-gradient(#ffffff18 13%, transparent 15%) 0 0/0.65em 0.65em,
+    linear-gradient(#0faaff, #1754c9 50%, #17185e);
+}
+.cover {
+  background: url(/assets/cover.png) center/cover;
+}
+.logo {
+  position: absolute;
+  top: 4%;
+  width: 100%;
+  transform: rotate(-5deg);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.26em #101034;
+  text-shadow: 0 0.16em #111034;
+  line-height: 1.17;
+  font-size: 1.32em;
+}
+.logo b {
+  display: block;
+  color: #ffe535;
+  font:
+    bold italic 2.26em/1.18 'Arial Black',
+    sans-serif;
+  letter-spacing: -0.08em;
+  -webkit-text-stroke: 0.19em #120f33;
+  text-shadow:
+    0 0.09em #ff522a,
+    0 0.17em #130c33;
+}
+.logo i {
+  color: #ff4151;
+  font-size: 0.76em;
+}
+.logo span {
+  background: #eb2046;
+  padding: 0 0.7em 0.1em;
+  display: inline-block;
+  margin-top: 0.45em;
+  transform: skew(-9deg);
+  box-shadow: 0 0.18em #120f33;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+button,
+select,
+input {
+  color: #101740;
+  font: inherit;
+  border: 0.17em solid #101740;
+  background: white;
+  border-radius: 0.8em;
+  padding: 0.55em 0.9em;
+  box-shadow:
+    0 0.22em #101740,
+    inset 0 -0.24em #0001;
+  min-height: 2.65em;
+  cursor: pointer;
+  max-width: 100%;
+}
+button:active {
+  transform: translateY(0.16em);
+  box-shadow: none;
+}
+button:disabled {
+  opacity: 0.52;
+}
+input {
+  user-select: auto;
+}
+.primary {
+  background: linear-gradient(#fff984, #ffcf00 60%);
+  box-shadow:
+    0 0.22em #101740,
+    inset 0 -0.28em #ff9300,
+    inset 0 0.14em white;
+}
+.cover button {
+  position: absolute;
+  bottom: 6%;
+  width: 80%;
+  left: 10%;
+  border-radius: 3em;
+  font-size: 1.46em;
+  animation: pulse 1.8s infinite;
+}
+@keyframes pulse {
+  50% {
+    filter: brightness(1.13);
+  }
+}
+small {
+  font-size: 0.75em;
+  display: block;
+}
+.cover small {
+  position: absolute;
+  bottom: 18%;
+  background: #100e36;
+  left: 24%;
+  width: 52%;
+  border-radius: 1em;
+  padding: 0.24em;
+}
+h2,
+h1,
+p {
+  margin: 0;
+}
+h2,
+h1 {
+  text-shadow: 0 0.13em #111238;
+  line-height: 1.25;
+}
+h1 {
+  color: #ffe83a;
+}
+.row,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.35em;
+}
+.grid {
+  width: 100%;
+  display: grid;
+  gap: 0.62em;
+  grid-template-columns: repeat(2, 1fr);
+}
+.tile {
+  text-align: left;
+  padding: 0.4em;
+  position: relative;
+  overflow: hidden;
+  height: 5.55em;
+  line-height: 1.28;
+  border-radius: 0.85em;
+  background: linear-gradient(120deg, #fff 40%, var(--color));
+}
+.tile b {
+  position: relative;
+  font-size: 0.87em;
+  display: block;
+  max-width: 8em;
+}
+.tile small {
+  position: relative;
+  color: #433298;
+  margin-top: 0.32em;
+}
+.tile .pose {
+  position: absolute;
+  width: 4.2em;
+  height: 4.2em;
+  right: -0.65em;
+  bottom: -0.1em;
+}
+.pose {
+  width: 11em;
+  height: 11em;
+  background: url(/assets/poses.png) 0 0/400% 400%;
+}
+nav button {
+  flex: 1;
+  font-size: 0.8em;
+  padding: 0.5em 0;
+}
+.levels {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.45em;
+}
+.levels button {
+  padding: 0;
+  height: 4em;
+}
+.levels small {
+  font-size: 0.62em;
+}
+.play {
+  background: none;
+  justify-content: flex-start;
+  padding: 0.45em;
+  pointer-events: none;
+}
+.play button {
+  pointer-events: auto;
+  padding: 0.4em;
+  min-width: 2.65em;
+}
+.play b {
+  font-size: 0.88em;
+}
+.play .row {
+  background: #101a49;
+  border-radius: 1em;
+  padding: 0.42em;
+}
+.play p {
+  background: #101740ed;
+  border-radius: 1em;
+  padding: 0.53em 1em;
+  font-size: 0.85em;
+  position: absolute;
+  bottom: 2%;
+}
+.pause {
+  background: #0d113cdb;
+}
+em {
+  font-style: normal;
+  color: #ffda20;
+}
+#scores {
+  overflow: auto;
+  max-height: 65%;
+  width: 100%;
+}
+#scores,
+#scores * {
+  touch-action: pan-y;
+}
+#scores .pose {
+  width: 2em;
+  height: 2em;
+}
+.victory {
+  background:
+    radial-gradient(circle at 50% 22%, #fff96b, transparent 22%),
+    repeating-conic-gradient(
+      from 5deg at 50% 22%,
+      #0055f500 0deg 9deg,
+      #73f5ff30 9deg 17deg
+    ),
+    linear-gradient(#00c4ff, #3110a0);
+  animation: flash 0.45s;
+}
+@keyframes flash {
+  0%,
+  45% {
+    filter: brightness(4);
+  }
+  30%,
+  100% {
+    filter: brightness(1);
+  }
+}
+.victory .pose {
+  animation: pop 0.4s ease-out;
+}
+@keyframes pop {
+  0% {
+    transform: translateY(70%) scale(0.3);
+  }
+  75% {
+    transform: translateY(-10%) scale(1.2);
+  }
+}
+.defeat {
+  background:
+    linear-gradient(#050f3d33, #050d33 77%),
+    url(/assets/night.webp) right top/auto 96% no-repeat,
+    #050d33;
+}
+.defeat .pose {
+  animation: sink 0.8s;
+}
+@keyframes sink {
+  from {
+    transform: translateY(-28%);
+  }
+}
